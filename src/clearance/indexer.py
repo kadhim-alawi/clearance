@@ -170,11 +170,13 @@ class Resolver:
                 for _ in range(len(dots) - 1):
                     base = posixpath.dirname(base)
                 hit = self._py_module(mod, base) if mod else None
+                found_sub = False
                 for n in names:
                     sub = self._py_module(f"{mod}.{n}" if mod else n, base)
                     if sub:
                         out.append((sub, 1.0, line))
-                if hit:
+                        found_sub = True
+                if hit and not (found_sub and hit.endswith("__init__.py")):
                     out.append((hit, 1.0, line))
             else:
                 hit = self._py_module(mod)

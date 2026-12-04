@@ -210,7 +210,10 @@ function renderGraph() {
     gEdges.append(el("svg:line", { class: cls, x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
     if (hc || onRadius) {
       const label = history ? `${e.co} shared commits` : e.co ? `import · ${e.co} commits` : "import";
-      gLabels.append(el("svg:text", { class: "edge-label", x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 4, "text-anchor": "middle" }, label));
+      // Offset the label perpendicular to its edge so labels on short, adjacent hops do not collide.
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, side = dx >= 0 ? 1 : -1;
+      const ox = (-dy / len) * 14 * side, oy = (dx / len) * 14 * side;
+      gLabels.append(el("svg:text", { class: "edge-label", x: (a.x + b.x) / 2 + ox, y: (a.y + b.y) / 2 + oy + 4, "text-anchor": "middle" }, label));
     }
   }
   const selPath = state.selected?.type === "file" ? state.selected.path : ev?.file;

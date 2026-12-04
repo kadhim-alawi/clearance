@@ -1,0 +1,17 @@
+Clearance
+Copyright 2026 Kadhim Alawi
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It depends on, but does not include, the following third-party software:
+
+  relate-db 1.5.0      Apache License 2.0       https://github.com/relatedb/relate
+  Starlette            BSD 3-Clause License     https://github.com/encode/starlette
+  Uvicorn              BSD 3-Clause License     https://github.com/encode/uvicorn
+
+The bundled sample repository (src/clearance/samples/tollbooth) and the demo
+session (demo/session.rl) were written for this project.
+
+Experiment E1 reads the public git history of pallets/flask (BSD-3-Clause),
+psf/requests (Apache-2.0), relatedb/relate (Apache-2.0) and sindresorhus/got
+(MIT) at pinned commits. Only aggregate counts are published.

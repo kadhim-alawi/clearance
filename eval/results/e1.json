@@ -1,0 +1,342 @@
+[
+  {
+    "repo": "flask",
+    "cutoff": "1403d35e2a107e0fc693a09898cf605bb18989ad",
+    "commits": 3832,
+    "cutoff_index": 3065,
+    "future_commits": 358,
+    "files_at_cutoff": 235,
+    "coupling_edges": 421,
+    "positives": 400,
+    "negatives": 400,
+    "seed": 7,
+    "detectors": [
+      {
+        "name": "File lock (same path)",
+        "recall": 0,
+        "false_alarms": 0
+      },
+      {
+        "name": "Folder lock (same directory)",
+        "recall": 131,
+        "false_alarms": 18
+      },
+      {
+        "name": "Clearance, imports only, 2 hops",
+        "recall": 102,
+        "false_alarms": 15
+      },
+      {
+        "name": "Clearance, history only, 2 hops",
+        "recall": 147,
+        "false_alarms": 16
+      },
+      {
+        "name": "Clearance, 1 hop",
+        "recall": 80,
+        "false_alarms": 7
+      },
+      {
+        "name": "Clearance, 2 hops (default)",
+        "recall": 197,
+        "false_alarms": 28
+      }
+    ],
+    "columns": [
+      "Detector",
+      "Warns on coupled work",
+      "False alarms on independent work"
+    ],
+    "rows": [
+      [
+        "File lock (same path)",
+        "0% (0/400)",
+        "0% (0/400)"
+      ],
+      [
+        "Folder lock (same directory)",
+        "33% (131/400)",
+        "4% (18/400)"
+      ],
+      [
+        "Clearance, imports only, 2 hops",
+        "26% (102/400)",
+        "4% (15/400)"
+      ],
+      [
+        "Clearance, history only, 2 hops",
+        "37% (147/400)",
+        "4% (16/400)"
+      ],
+      [
+        "Clearance, 1 hop",
+        "20% (80/400)",
+        "2% (7/400)"
+      ],
+      [
+        "Clearance, 2 hops (default)",
+        "49% (197/400)",
+        "7% (28/400)"
+      ]
+    ],
+    "table": "E1 on flask: cutoff 1403d35e2a after 3065 of 3832 commits; graph at cutoff has 235 files, 421 coupling edges.\nGround truth from 358 later commits of 2 to 10 files: 400 coupled pairs, 400 independent pairs (seed 7).\n\nDetector                          Warns on coupled work    False alarms\nFile lock (same path)                        0% (0/400)      0% (0/400)\nFolder lock (same directory)              33% (131/400)     4% (18/400)\nClearance, imports only, 2 hops           26% (102/400)     4% (15/400)\nClearance, history only, 2 hops           37% (147/400)     4% (16/400)\nClearance, 1 hop                           20% (80/400)      2% (7/400)\nClearance, 2 hops (default)               49% (197/400)     7% (28/400)",
+    "url": "https://github.com/pallets/flask",
+    "pinned": "49943b5a94413a530761350f04e896f76e8d620e",
+    "language": "Python"
+  },
+  {
+    "repo": "requests",
+    "cutoff": "7e20b9193a59fe4925fbb93deddc3102355ac22f",
+    "commits": 4885,
+    "cutoff_index": 3908,
+    "future_commits": 158,
+    "files_at_cutoff": 84,
+    "coupling_edges": 131,
+    "positives": 308,
+    "negatives": 308,
+    "seed": 7,
+    "detectors": [
+      {
+        "name": "File lock (same path)",
+        "recall": 0,
+        "false_alarms": 0
+      },
+      {
+        "name": "Folder lock (same directory)",
+        "recall": 96,
+        "false_alarms": 28
+      },
+      {
+        "name": "Clearance, imports only, 2 hops",
+        "recall": 72,
+        "false_alarms": 25
+      },
+      {
+        "name": "Clearance, history only, 2 hops",
+        "recall": 118,
+        "false_alarms": 15
+      },
+      {
+        "name": "Clearance, 1 hop",
+        "recall": 83,
+        "false_alarms": 8
+      },
+      {
+        "name": "Clearance, 2 hops (default)",
+        "recall": 126,
+        "false_alarms": 32
+      }
+    ],
+    "columns": [
+      "Detector",
+      "Warns on coupled work",
+      "False alarms on independent work"
+    ],
+    "rows": [
+      [
+        "File lock (same path)",
+        "0% (0/308)",
+        "0% (0/308)"
+      ],
+      [
+        "Folder lock (same directory)",
+        "31% (96/308)",
+        "9% (28/308)"
+      ],
+      [
+        "Clearance, imports only, 2 hops",
+        "23% (72/308)",
+        "8% (25/308)"
+      ],
+      [
+        "Clearance, history only, 2 hops",
+        "38% (118/308)",
+        "5% (15/308)"
+      ],
+      [
+        "Clearance, 1 hop",
+        "27% (83/308)",
+        "3% (8/308)"
+      ],
+      [
+        "Clearance, 2 hops (default)",
+        "41% (126/308)",
+        "10% (32/308)"
+      ]
+    ],
+    "table": "E1 on requests: cutoff 7e20b9193a after 3908 of 4885 commits; graph at cutoff has 84 files, 131 coupling edges.\nGround truth from 158 later commits of 2 to 10 files: 308 coupled pairs, 308 independent pairs (seed 7).\n\nDetector                          Warns on coupled work    False alarms\nFile lock (same path)                        0% (0/308)      0% (0/308)\nFolder lock (same directory)               31% (96/308)     9% (28/308)\nClearance, imports only, 2 hops            23% (72/308)     8% (25/308)\nClearance, history only, 2 hops           38% (118/308)     5% (15/308)\nClearance, 1 hop                           27% (83/308)      3% (8/308)\nClearance, 2 hops (default)               41% (126/308)    10% (32/308)",
+    "url": "https://github.com/psf/requests",
+    "pinned": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+    "language": "Python"
+  },
+  {
+    "repo": "relate",
+    "cutoff": "c4efaaa63926c1874be42b16f87488a4b23b718a",
+    "commits": 1127,
+    "cutoff_index": 901,
+    "future_commits": 107,
+    "files_at_cutoff": 4575,
+    "coupling_edges": 6030,
+    "positives": 400,
+    "negatives": 400,
+    "seed": 7,
+    "detectors": [
+      {
+        "name": "File lock (same path)",
+        "recall": 0,
+        "false_alarms": 0
+      },
+      {
+        "name": "Folder lock (same directory)",
+        "recall": 84,
+        "false_alarms": 7
+      },
+      {
+        "name": "Clearance, imports only, 2 hops",
+        "recall": 133,
+        "false_alarms": 3
+      },
+      {
+        "name": "Clearance, history only, 2 hops",
+        "recall": 17,
+        "false_alarms": 0
+      },
+      {
+        "name": "Clearance, 1 hop",
+        "recall": 61,
+        "false_alarms": 1
+      },
+      {
+        "name": "Clearance, 2 hops (default)",
+        "recall": 139,
+        "false_alarms": 3
+      }
+    ],
+    "columns": [
+      "Detector",
+      "Warns on coupled work",
+      "False alarms on independent work"
+    ],
+    "rows": [
+      [
+        "File lock (same path)",
+        "0% (0/400)",
+        "0% (0/400)"
+      ],
+      [
+        "Folder lock (same directory)",
+        "21% (84/400)",
+        "2% (7/400)"
+      ],
+      [
+        "Clearance, imports only, 2 hops",
+        "33% (133/400)",
+        "1% (3/400)"
+      ],
+      [
+        "Clearance, history only, 2 hops",
+        "4% (17/400)",
+        "0% (0/400)"
+      ],
+      [
+        "Clearance, 1 hop",
+        "15% (61/400)",
+        "0% (1/400)"
+      ],
+      [
+        "Clearance, 2 hops (default)",
+        "35% (139/400)",
+        "1% (3/400)"
+      ]
+    ],
+    "table": "E1 on relate: cutoff c4efaaa639 after 901 of 1127 commits; graph at cutoff has 4575 files, 6030 coupling edges.\nGround truth from 107 later commits of 2 to 10 files: 400 coupled pairs, 400 independent pairs (seed 7).\n\nDetector                          Warns on coupled work    False alarms\nFile lock (same path)                        0% (0/400)      0% (0/400)\nFolder lock (same directory)               21% (84/400)      2% (7/400)\nClearance, imports only, 2 hops           33% (133/400)      1% (3/400)\nClearance, history only, 2 hops             4% (17/400)      0% (0/400)\nClearance, 1 hop                           15% (61/400)      0% (1/400)\nClearance, 2 hops (default)               35% (139/400)      1% (3/400)",
+    "url": "https://github.com/relatedb/relate",
+    "pinned": "124ea88954fc7212e7265220343e0ac7247a6034",
+    "language": "Rust"
+  },
+  {
+    "repo": "got",
+    "cutoff": "523a86375c96899e7f0459eafa3917b6f7e2ac06",
+    "commits": 1719,
+    "cutoff_index": 1375,
+    "future_commits": 197,
+    "files_at_cutoff": 109,
+    "coupling_edges": 588,
+    "positives": 400,
+    "negatives": 400,
+    "seed": 7,
+    "detectors": [
+      {
+        "name": "File lock (same path)",
+        "recall": 0,
+        "false_alarms": 0
+      },
+      {
+        "name": "Folder lock (same directory)",
+        "recall": 155,
+        "false_alarms": 35
+      },
+      {
+        "name": "Clearance, imports only, 2 hops",
+        "recall": 241,
+        "false_alarms": 50
+      },
+      {
+        "name": "Clearance, history only, 2 hops",
+        "recall": 280,
+        "false_alarms": 61
+      },
+      {
+        "name": "Clearance, 1 hop",
+        "recall": 196,
+        "false_alarms": 30
+      },
+      {
+        "name": "Clearance, 2 hops (default)",
+        "recall": 327,
+        "false_alarms": 100
+      }
+    ],
+    "columns": [
+      "Detector",
+      "Warns on coupled work",
+      "False alarms on independent work"
+    ],
+    "rows": [
+      [
+        "File lock (same path)",
+        "0% (0/400)",
+        "0% (0/400)"
+      ],
+      [
+        "Folder lock (same directory)",
+        "39% (155/400)",
+        "9% (35/400)"
+      ],
+      [
+        "Clearance, imports only, 2 hops",
+        "60% (241/400)",
+        "12% (50/400)"
+      ],
+      [
+        "Clearance, history only, 2 hops",
+        "70% (280/400)",
+        "15% (61/400)"
+      ],
+      [
+        "Clearance, 1 hop",
+        "49% (196/400)",
+        "8% (30/400)"
+      ],
+      [
+        "Clearance, 2 hops (default)",
+        "82% (327/400)",
+        "25% (100/400)"
+      ]
+    ],
+    "table": "E1 on got: cutoff 523a86375c after 1375 of 1719 commits; graph at cutoff has 109 files, 588 coupling edges.\nGround truth from 197 later commits of 2 to 10 files: 400 coupled pairs, 400 independent pairs (seed 7).\n\nDetector                          Warns on coupled work    False alarms\nFile lock (same path)                        0% (0/400)      0% (0/400)\nFolder lock (same directory)              39% (155/400)     9% (35/400)\nClearance, imports only, 2 hops           60% (241/400)    12% (50/400)\nClearance, history only, 2 hops           70% (280/400)    15% (61/400)\nClearance, 1 hop                          49% (196/400)     8% (30/400)\nClearance, 2 hops (default)               82% (327/400)   25% (100/400)",
+    "url": "https://github.com/sindresorhus/got",
+    "pinned": "c196ad006b5c5c21717bafb93a384e68d2f33998",
+    "language": "TypeScript"
+  }
+]
