@@ -263,7 +263,7 @@ class Engine:
                          agent=info["agent"], mode=eff_mode, held_by=row["held_by"],
                          nearby=row["nearby"] or [], unindexed=unindexed, at=now,
                          query={"name": "check", "cypher": check_cypher, "params": params})
-            evidence = {"held_by": d.held_by, "nearby": d.nearby}
+            evidence = {"held_by": d.held_by, "nearby": d.nearby, "mode": eff_mode}
             if d.verdict == "ADVISORY" and grant:
                 acked = db.run(
                     """MATCH (s:Session {id: $session})-[:EMITTED]->(e:Event)
@@ -438,50 +438,53 @@ class Engine:
 
     def snapshot(self, max_files: int = 2000) -> dict:
         """Everything the Tower view draws, in one read."""
-        def work(db: Db) -> dict:
-            files = db.run("""MATCH (f:File) WHERE NOT coalesce(f.deleted, false)
-                              RETURN f.path AS path, f.lang AS lang, coalesce(f.unindexed, false) AS unindexed,
-                                     COUNT { (f)-[:COUPLED]-() } AS degree
-                              ORDER BY degree DESC, path LIMIT $n""", {"n": max_files})
-            keep = {f["path"] for f in files}
-            edges = [e for e in db.run(
-                """MATCH (a:File)-[c:COUPLED]->(b:File)
-                   RETURN a.path AS a, b.path AS b, c.why AS why, coalesce(c.co_count, 0) AS co, c.w AS w""")
-                if e["a"] in keep and e["b"] in keep]
-            sessions = db.run("""MATCH (s:Session)
-                                 RETURN s.id AS id, s.agent AS agent, s.kind AS kind, s.slot AS slot,
-                                        s.worktree AS worktree, s.branch AS branch, s.intent AS intent,
-                                        s.mode AS mode, toString(s.started_at) AS started_at,
-                                        toString(s.last_seen) AS last_seen, toString(s.ended_at) AS ended_at,
-                                        COUNT { (s)-[:HOLDS]->(:Active) } AS active
-                                 ORDER BY s.started_at""")
-            claims = db.run("""MATCH (c:Claim)
-                               RETURN c.id AS id, c.file AS file, c.session AS session, c.agent AS agent,
-                                      c.mode AS mode, c.intent AS intent, 'Active' IN labels(c) AS active,
-                                      toString(c.granted_at) AS granted_at, toString(c.expires_at) AS expires_at,
-                                      toString(c.released_at) AS released_at, coalesce(c.expired, false) AS expired
-                               ORDER BY c.granted_at DESC LIMIT 1000""")
-            events = db.run("""MATCH (e:Event)
-                               RETURN e.gseq AS gseq, e.session AS session, e.seq AS seq, e.agent AS agent,
-                                      e.kind AS kind, e.verdict AS verdict, e.file AS file, e.tool AS tool,
-                                      toString(e.at) AS at, e.evidence AS evidence, e.blocked_by AS blocked_by
-                               ORDER BY e.gseq DESC LIMIT 1000""")
-            for e in events:
-                if e["evidence"]:
-                    try:
-                        e["evidence"] = json.loads(e["evidence"])
-                    except ValueError:
-                        pass
-            meta = db.run("MATCH (m:Meta {key: 'index'}) RETURN m.root_name AS repo, toString(m.indexed_at) AS indexed_at, m.files AS files")
-            total = db.run("MATCH (f:File) WHERE NOT coalesce(f.deleted, false) RETURN count(f) AS n")[0]["n"]
-            return {"files": files, "edges": edges, "sessions": sessions, "claims": claims,
-                    "events": list(reversed(events)), "meta": meta[0] if meta else None,
-                    "total_files": total}
-        snap = self.dbt.call(work)
+        snap = self.dbt.call(lambda db: read_snapshot(db, max_files))
         snap["settings"] = self.settings.as_dict()
         snap["metrics"] = self.metrics()
         snap["now"] = self._now()
         return snap
+
+
+def read_snapshot(db: Db, max_files: int = 2000) -> dict:
+    """Files, coupling, sessions, claims and events, for the Tower view and `status`."""
+    files = db.run("""MATCH (f:File) WHERE NOT coalesce(f.deleted, false)
+                      RETURN f.path AS path, f.lang AS lang, coalesce(f.unindexed, false) AS unindexed,
+                             COUNT { (f)-[:COUPLED]-() } AS degree
+                      ORDER BY degree DESC, path LIMIT $n""", {"n": max_files})
+    keep = {f["path"] for f in files}
+    edges = [e for e in db.run(
+        """MATCH (a:File)-[c:COUPLED]->(b:File)
+           RETURN a.path AS a, b.path AS b, c.why AS why, coalesce(c.co_count, 0) AS co, c.w AS w""")
+        if e["a"] in keep and e["b"] in keep]
+    sessions = db.run("""MATCH (s:Session)
+                         RETURN s.id AS id, s.agent AS agent, s.kind AS kind, s.slot AS slot,
+                                s.worktree AS worktree, s.branch AS branch, s.intent AS intent,
+                                s.mode AS mode, toString(s.started_at) AS started_at,
+                                toString(s.last_seen) AS last_seen, toString(s.ended_at) AS ended_at,
+                                COUNT { (s)-[:HOLDS]->(:Active) } AS active
+                         ORDER BY s.started_at""")
+    claims = db.run("""MATCH (c:Claim)
+                       RETURN c.id AS id, c.file AS file, c.session AS session, c.agent AS agent,
+                              c.mode AS mode, c.intent AS intent, 'Active' IN labels(c) AS active,
+                              toString(c.granted_at) AS granted_at, toString(c.expires_at) AS expires_at,
+                              toString(c.released_at) AS released_at, coalesce(c.expired, false) AS expired
+                       ORDER BY c.granted_at DESC LIMIT 1000""")
+    events = db.run("""MATCH (e:Event)
+                       RETURN e.gseq AS gseq, e.session AS session, e.seq AS seq, e.agent AS agent,
+                              e.kind AS kind, e.verdict AS verdict, e.file AS file, e.tool AS tool,
+                              toString(e.at) AS at, e.evidence AS evidence, e.blocked_by AS blocked_by
+                       ORDER BY e.gseq DESC LIMIT 1000""")
+    for e in events:
+        if e["evidence"]:
+            try:
+                e["evidence"] = json.loads(e["evidence"])
+            except ValueError:
+                pass
+    meta = db.run("MATCH (m:Meta {key: 'index'}) RETURN m.root_name AS repo, toString(m.indexed_at) AS indexed_at, m.files AS files")
+    total = db.run("MATCH (f:File) WHERE NOT coalesce(f.deleted, false) RETURN count(f) AS n")[0]["n"]
+    return {"files": files, "edges": edges, "sessions": sessions, "claims": claims,
+            "events": list(reversed(events)), "meta": meta[0] if meta else None,
+            "total_files": total}
 
 
 STOPWORDS = set("""the and for with from into that this then than when what will would should could

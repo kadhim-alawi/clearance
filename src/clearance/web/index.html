@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clearance Tower</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2356B4E9' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2356B4E9'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<script>/*CLEARANCE_CONFIG*/</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7"/><circle class="dot" cx="16" cy="16" r="2.5"/></svg>
+    <div>
+      <h1>Clearance</h1>
+      <p class="tag">Air traffic control for parallel coding agents</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" aria-selected="true" data-view="tower">Tower</button>
+    <button role="tab" aria-selected="false" data-view="console">Console</button>
+    <button role="tab" aria-selected="false" data-view="evidence">Evidence</button>
+  </nav>
+  <div class="top-right">
+    <label class="toggle"><input type="checkbox" id="whole-repo"> Whole repo</label>
+    <button id="theme" class="ghost" aria-label="Toggle light or dark theme">Theme</button>
+  </div>
+</header>
+<div id="banner" class="banner" hidden></div>
+<div id="stale" class="banner warn" hidden>Daemon unreachable. Start it with <code>clearance up</code>. The last known state is shown and may be stale.</div>
+
+<main id="view-tower" class="view tower">
+  <section class="strips" aria-label="Flight strips">
+    <h2>Flight strips</h2>
+    <div id="strips"></div>
+    <div id="empty-strips" class="empty" hidden>
+      <p>No agents yet.</p>
+      <p>Start a Claude Code session in this repository, or in a worktree of it. Clearance registers it on its first edit.</p>
+      <pre>git worktree add ../feature-a -b feature-a
+cd ../feature-a &amp;&amp; claude</pre>
+      <p>Or watch scripted agents: <code>clearance demo</code></p>
+    </div>
+  </section>
+
+  <section class="canvas-wrap" aria-label="Repository graph">
+    <svg id="canvas" role="img" aria-label="Files coupled by imports and shared history, coloured by the agent that holds them"></svg>
+    <div class="legend" aria-hidden="true">
+      <span><i class="l-import"></i>import</span>
+      <span><i class="l-history"></i>history only</span>
+      <span><i class="l-hold"></i>hold path</span>
+      <span><i class="l-adv"></i>advisory path</span>
+    </div>
+    <div id="tooltip" class="tooltip" hidden></div>
+  </section>
+
+  <aside class="side">
+    <section id="inspector" class="inspector" aria-label="Inspector">
+      <div class="insp-empty">
+        <h2>Inspector</h2>
+        <p>Select a verdict in the feed, or a file on the graph.</p>
+      </div>
+    </section>
+    <section class="feed-wrap" aria-label="Event feed">
+      <div class="feed-head">
+        <h2>Feed</h2>
+        <select id="feed-filter" aria-label="Filter the feed">
+          <option value="verdicts">Verdicts</option>
+          <option value="all">All events</option>
+          <option value="HOLD">Holds</option>
+          <option value="ADVISORY">Advisories</option>
+        </select>
+      </div>
+      <ol id="feed" class="feed"></ol>
+    </section>
+  </aside>
+
+  <section class="timeline" aria-label="Timeline">
+    <button id="play" class="ghost" aria-label="Replay the session">Replay</button>
+    <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Time">
+    <span id="scrub-label" class="mono">live</span>
+    <button id="live" class="ghost">Live</button>
+  </section>
+</main>
+
+<main id="view-console" class="view console" hidden>
+  <div class="console-grid">
+    <div>
+      <h2>Read-only Cypher</h2>
+      <p class="muted">Runs on a separate read-only open of the store. Write statements are refused.</p>
+      <select id="examples" aria-label="Example queries"></select>
+      <textarea id="query" spellcheck="false" rows="9"></textarea>
+      <div class="row"><button id="run">Run</button><span id="query-status" class="muted"></span></div>
+    </div>
+    <div class="results-wrap"><table id="results"></table></div>
+  </div>
+</main>
+
+<main id="view-evidence" class="view evidence" hidden>
+  <div id="evidence"></div>
+</main>
+
+<footer class="status" aria-label="Status">
+  <span id="st-daemon">connecting</span>
+  <span id="st-store" class="mono"></span>
+  <span id="st-relate"></span>
+  <span id="st-counts"></span>
+  <span id="st-latency"></span>
+</footer>
+<div id="announce" class="sr-only" aria-live="assertive"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

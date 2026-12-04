@@ -491,9 +491,10 @@ def index_repo(db: Db, root: Path, opts: IndexOptions | None = None, progress=No
         # Deleted files with no claim history carry no information; drop them.
         d.run("MATCH (f:File) WHERE f.deleted AND NOT EXISTS { MATCH (f)<-[:ON]-(:Claim) } DETACH DELETE f")
         d.run("""MERGE (m:Meta {key: 'index'})
-                 SET m.root_name = $root, m.indexed_at = datetime(), m.files = $files,
+                 SET m.root_name = $root, m.indexed_at = datetime($now), m.files = $files,
                      m.min_co_change = $min, m.since = $since""",
-              {"root": root.name, "files": len(file_rows), "min": opts.min_co_change, "since": opts.since})
+              {"root": root.name, "files": len(file_rows), "min": opts.min_co_change, "since": opts.since,
+               "now": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
 
     # Each batch commits on its own, which keeps every commit far below Relate's
     # 64 MiB cap. The code map is derived data, so a failed run is simply re-run.
