@@ -8,7 +8,12 @@ working on that file *or on code connected to it*, and answers **CLEAR**, **ADVI
 
 ![The Tower view: agent-2 is held on api/session.py because agent-1 holds auth/token.py, one import away, for an interface change](docs/img/tower-hold.png)
 
-## The problem
+## Use case
+
+**Who it is for:** developers who run two or more coding agents (Claude Code, or any MCP host)
+on one repository, each in its own git worktree.
+
+**The problem it solves:**
 
 You run three coding agents at once, one git worktree each. Agent 1 changes the signature
 of `refresh_token` in `auth/token.py`. Agent 2 adds a call to it from `api/session.py`.
@@ -18,12 +23,49 @@ Anything that locks file paths misses this by construction: it cannot see a conf
 between two different files. Conflicts travel along dependencies (imports, and files that
 always change together), and only a traversal can follow them.
 
+**The relationships that matter:** a file *imports* another file; two files *change
+together* in git history; a session *holds a claim* on a file. A conflict risk is a path
+through these: from the file an agent wants to edit, across imports and shared history, to
+a file another agent holds.
+
 **Measured.** On four public repositories, Clearance's 2-hop radius warned on 35% to 82%
 of pairs of files that later commits changed together, against 0% for a file lock and
 21% to 39% for a folder lock. Its false-alarm rate on independent pairs ranged from 1% to
 25%. [Method and full tables](#evidence).
 
-## Quick start
+## How it uses Relate
+
+- **Mode: directory** while running (`.git/clearance/graph`), and **single file** for the
+  shipped, inspectable session ([`demo/session.rl`](demo/session.rl)). Embedded in Python
+  through `relate-db` 1.5.0.
+- **Why this mode:** a directory store can be opened read-only by other processes while the
+  daemon writes, so the console, `clearance export` and Relate's own tools can inspect the
+  live graph. A finished session is copied into one `.rl` file because a single file is the
+  easiest thing to commit, attach to a pull request, hand to a judge, or replay. In-memory
+  is used only by the tests and the E1 experiment, where nothing needs to persist.
+- **What the graph models:** files and folders, imports, git commits and which files change
+  together (the code map); and sessions, their intents, the claims they hold on files, and
+  every verdict with the claim that caused it (the airspace). A verdict is a path from the
+  file an agent wants, across coupling edges, to another agent's claim.
+- **Why a graph:** a lock on file names cannot see a conflict between two different files.
+  The dependency that makes them conflict is a relationship, and the check is a traversal.
+
+| Relate capability | What Clearance does with it | Where |
+| --- | --- | --- |
+| Variable-length traversal | The verdict: from the target file across `COUPLED*1..2` to other sessions' active claims, returning the path and per-hop evidence in the same rows | [`check.cypher`](src/clearance/cypher/check.cypher) |
+| Uniqueness constraint | The lock. `Active` claims are unique by file, so the engine refuses a double grant; Clearance reports it as HOLD | [`schema.cypher`](src/clearance/cypher/schema.cypher) |
+| Explicit transactions | Sweep, verdict, grant and event commit together or not at all | [`engine.py`](src/clearance/engine.py) |
+| Node keys | Each session's event log is gap-free: `(session, seq)` is a node key, chained with `NEXT` | [`event.cypher`](src/clearance/cypher/event.cypher) |
+| Full-text `SEARCH` | A flight plan resolves intent text ("add sliding renewal to the session store") to files by path and symbol names, then expands one hop | [`flight_plan.cypher`](src/clearance/cypher/flight_plan.cypher) |
+| Quantified paths and `SHORTEST` | Ablations in E1, and the shipped queries | [`evals.py`](src/clearance/evals.py), [`demo/queries.md`](demo/queries.md) |
+| Directory store, read-only opens | The daemon writes; the console, `export` and `relate` itself read beside it | [`daemon.py`](src/clearance/daemon.py) |
+| Single-file `.rl` store | A finished session is one file you can commit, attach to a pull request, or replay | [`demo/session.rl`](demo/session.rl) |
+| Temporal types | Claims keep `granted_at`, `expires_at`, `released_at`, so the Tower can replay any moment | [`grant.cypher`](src/clearance/cypher/grant.cypher) |
+
+Remove the graph and you are left with a list of locked file names, which is what
+path-based claim tools are.
+
+## Setup and run
 
 Needs Python 3.10+ and git. No account, no API key, no model download.
 
@@ -49,6 +91,17 @@ clearance up        # start the daemon and open the Tower
 
 Then start Claude Code in two worktrees (`git worktree add ../feature-a -b feature-a`).
 Every edit is checked; a held edit is blocked and the agent reads why.
+
+## Where the data lives
+
+| Data | Location |
+| --- | --- |
+| Live store | `<repo>/.git/clearance/graph` (directory store) |
+| Daemon port and token | `<repo>/.git/clearance/daemon.json`, mode 0600 |
+| Settings | `<repo>/.git/clearance/config.json`: radius, claim lifetime, co-change threshold |
+| Shipped session | [`demo/session.rl`](demo/session.rl), plus [`demo/session.cypher`](demo/session.cypher), a plain Cypher seed that rebuilds it |
+
+Nothing leaves your machine. File contents never enter the store.
 
 ## What the agent reads
 
@@ -90,24 +143,7 @@ the reason.
 (:Session)-[:EMITTED]->(:Event {verdict: 'HOLD'})-[:BLOCKED_BY]->(:Claim)
 ```
 
-## How it uses Relate
-
-| Relate capability | What Clearance does with it | Where |
-| --- | --- | --- |
-| Variable-length traversal | The verdict: from the target file across `COUPLED*1..2` to other sessions' active claims, returning the path and per-hop evidence in the same rows | [`check.cypher`](src/clearance/cypher/check.cypher) |
-| Uniqueness constraint | The lock. `Active` claims are unique by file, so the engine refuses a double grant; Clearance reports it as HOLD | [`schema.cypher`](src/clearance/cypher/schema.cypher) |
-| Explicit transactions | Sweep, verdict, grant and event commit together or not at all | [`engine.py`](src/clearance/engine.py) |
-| Node keys | Each session's event log is gap-free: `(session, seq)` is a node key, chained with `NEXT` | [`event.cypher`](src/clearance/cypher/event.cypher) |
-| Full-text `SEARCH` | A flight plan resolves intent text ("add sliding renewal to the session store") to files by path and symbol names, then expands one hop | [`flight_plan.cypher`](src/clearance/cypher/flight_plan.cypher) |
-| Quantified paths and `SHORTEST` | Ablations in E1, and the shipped queries | [`evals.py`](src/clearance/evals.py), [`demo/queries.md`](demo/queries.md) |
-| Directory store, read-only opens | The daemon writes; the console, `export` and `relate` itself read beside it | [`daemon.py`](src/clearance/daemon.py) |
-| Single-file `.rl` store | A finished session is one file you can commit, attach to a pull request, or replay | [`demo/session.rl`](demo/session.rl) |
-| Temporal types | Claims keep `granted_at`, `expires_at`, `released_at`, so the Tower can replay any moment | [`grant.cypher`](src/clearance/cypher/grant.cypher) |
-
-Remove the graph and you are left with a list of locked file names, which is what
-path-based claim tools are.
-
-## Storage mode, and why
+## Storage details
 
 - **Live: a directory store** at `.git/clearance/graph` in the repository's git common
   directory. Every worktree shares that directory and git never tracks it. A directory
@@ -142,17 +178,6 @@ path-based claim tools are.
 | `DECLARED`, `TARGETS` | Flight plans |
 
 Full model: [docs/graph-model.md](docs/graph-model.md).
-
-## Where the data lives
-
-| Data | Location |
-| --- | --- |
-| Live store | `<repo>/.git/clearance/graph` (directory store) |
-| Daemon port and token | `<repo>/.git/clearance/daemon.json`, mode 0600 |
-| Settings | `<repo>/.git/clearance/config.json`: radius, claim lifetime, co-change threshold |
-| Shipped session | [`demo/session.rl`](demo/session.rl), plus [`demo/session.cypher`](demo/session.cypher), a plain Cypher seed that rebuilds it |
-
-Nothing leaves your machine. File contents never enter the store.
 
 ## Explore the graph
 
@@ -321,12 +346,12 @@ See [docs/limits.md](docs/limits.md).
 - Enforcement covers Claude Code; other hosts are cooperative.
 - Import resolution is heuristic, and interface mode is inferred from the edit text.
 - The whole graph lives in memory, as Relate requires.
-- Linux is tested on every push; macOS and Windows run in CI.
+- CI installs and tests on Linux, macOS and Windows on every push.
 
 ## Prior art
 
-Tools that coordinate coding agents by claiming file paths or globs already exist, and
-some keep the claims in a shared JSON ledger. Clearance differs in four ways:
+The simplest way to coordinate parallel agents is a lock or claim on file paths: a shared
+list of who is editing which file. Clearance differs in four ways:
 
 1. The claim covers a neighbourhood in a graph, not a path.
 2. The reason is the path the verdict walked, with evidence on each hop.

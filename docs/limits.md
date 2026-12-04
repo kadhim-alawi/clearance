@@ -21,5 +21,5 @@ What Clearance does not do, and where its numbers come from.
 - **E1 measures a proxy.** "Changed together later" stands in for coupled work. It is not
   proof that two edits would have conflicted. False alarms vary widely by repository: 1%
   on Relate, 25% on got at the default radius.
-- **Tested platforms.** Linux x86_64 is tested on every push. The CI matrix also runs
-  macOS and Windows; see the README for their current status.
+- **Tested platforms.** CI installs and runs the full test suite and the demo on Linux,
+  macOS and Windows on every push. Local development used Linux x86_64.
