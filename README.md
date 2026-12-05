@@ -198,6 +198,8 @@ Full model: [docs/graph-model.md](docs/graph-model.md).
   # [{'held': 'agent-2', 'file': 'api/session.py', 'blocker': 'agent-1', 'their_file': 'auth/token.py'}]
   ```
 
+  The same query as a script: `python demo/show_hold.py`.
+
   Nine queries with their documented output: [demo/queries.md](demo/queries.md). CI
   checks that they still return those rows.
 - **Replay the session in the Tower:** `clearance replay demo/session.rl`.
