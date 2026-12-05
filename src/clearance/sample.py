@@ -56,7 +56,8 @@ def build_sample(dest: Path) -> Path:
     """Create dest as a git repository holding tollbooth and its history."""
     dest = Path(dest)
     if dest.exists():
-        shutil.rmtree(dest)
+        # Git object files are read-only on Windows; clear the flag and retry.
+        shutil.rmtree(dest, onerror=lambda f, p, e: (os.chmod(p, 0o700), f(p)))
     shutil.copytree(sample_source(), dest, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
     _git(dest, "init", "-q", "-b", "main")
     _git(dest, "add", "-A")
