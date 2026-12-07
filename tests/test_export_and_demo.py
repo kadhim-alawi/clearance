@@ -73,3 +73,13 @@ def test_cli_check_exit_codes(tmp_path):
     assert r.returncode == 0 and "api/session.py" in r.stdout
     r = run("query", "MATCH (c:Active) RETURN c.file AS file")
     assert "auth/token.py" in r.stdout
+
+
+def test_init_warns_when_the_history_window_is_empty(tmp_path):
+    from clearance.sample import build_sample
+    root = build_sample(tmp_path / "t")  # its scripted history is dated 2025-11
+    run = lambda *a: subprocess.run([sys.executable, "-m", "clearance", *a], cwd=root, capture_output=True, text=True, timeout=120)
+    r = run("init", "--since", "1 day ago", "--hooks", "none")
+    assert r.returncode == 0 and "found no commits" in r.stdout and "--since all" in r.stdout
+    r = run("init", "--since", "all", "--hooks", "none")
+    assert r.returncode == 0 and "found no commits" not in r.stdout

@@ -66,6 +66,13 @@ together, against 0% for a file lock and 21% to 39% for a folder lock. False ala
 independent pairs ranged from 1% to 25%. Verdict p95 is 34 ms on Relate's repository
 (5,062 files). Everything is reproducible with one command; tables are in the README.
 
+The demo's agents are scripted, but they send the same hook payloads Claude Code sends. We
+also ran Clearance once with two real Claude Code sessions in two worktrees, on Windows.
+Agent B's edit to `api/session.py` was held while agent A held `auth/token.py` for an
+interface change. On a first attempt, agent A released its claim early, and the break got
+through. That taught us to change what agents are told about releasing claims. One manual
+run, not a measurement; the steps are in `docs/live-run.md`.
+
 ## Try it
 
 ```bash

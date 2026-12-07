@@ -120,6 +120,20 @@ def edge_text(e: dict) -> str:
 
 # --------------------------------------------------------------------------- init
 
+def history_window_warning(found: int, since: str, root: Path) -> str | None:
+    """Explain an empty history window, which leaves the graph with no co-change edges."""
+    if found or not since:
+        return None
+    out = subprocess.run(["git", "rev-list", "--count", "--no-merges", "HEAD"], cwd=str(root),
+                         capture_output=True, text=True)
+    total = int(out.stdout.strip()) if out.returncode == 0 and out.stdout.strip().isdigit() else 0
+    if not total:
+        return None
+    return (f"Warning: the history window (--since \"{since}\") found no commits, but the repository has "
+            f"{total}. Without history the graph has no co-change edges, so only imports couple files.\n"
+            f"  To read the whole history, run: clearance init --since all")
+
+
 def cmd_init(a) -> int:
     from .hooks import merge_hook_settings
     from .indexer import IndexOptions, index_repo, load_salt
@@ -131,13 +145,16 @@ def cmd_init(a) -> int:
     repo.home.mkdir(parents=True, exist_ok=True)
     repo.config_file.write_text(json.dumps(settings.as_dict(), indent=2))
     info = daemon_alive(repo)
+    since = "" if a.since == "all" else a.since
     print(f"Indexing {root} into {repo.store}")
     if info:
-        res = api(info, "/api/reindex", {}, timeout=600)
+        if a.rebuild:
+            print("  The daemon is running, so --rebuild is ignored; run clearance down first to rebuild.")
+        res = api(info, "/api/reindex", {"since": since, "max_files": a.max_files}, timeout=600)
     else:
         if a.rebuild and repo.store.exists():
             shutil.rmtree(repo.store)
-        opts = IndexOptions(since="" if a.since == "all" else a.since, min_co_change=settings.min_co_change,
+        opts = IndexOptions(since=since, min_co_change=settings.min_co_change,
                             salt=load_salt(repo), max_files=a.max_files)
         db = open_store(repo)
         try:
@@ -150,6 +167,9 @@ def cmd_init(a) -> int:
           f"{res['coupled']} coupling edges in {res['seconds']}s.")
     if res.get("unparsed"):
         print(f"  {res['unparsed']} source files could not be parsed; they have no import edges.")
+    warning = history_window_warning(res.get("commits", 0), since, root)
+    if warning:
+        print(warning)
     if a.hooks != "none":
         target = root / ".claude" / ("settings.local.json" if a.hooks == "local" else "settings.json")
         target.parent.mkdir(exist_ok=True)

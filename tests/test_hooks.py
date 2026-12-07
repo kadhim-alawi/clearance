@@ -1,4 +1,6 @@
-from clearance.hooks import HOOK_SETTINGS, infer_mode, merge_hook_settings, pre_tool_use_response
+from clearance.hooks import (HOOK_SETTINGS, infer_mode, merge_hook_settings, pre_tool_use_response,
+                             session_start_context)
+from clearance.mcp_server import INSTRUCTIONS, TOOLS
 
 
 def test_mode_inference():
@@ -25,3 +27,12 @@ def test_settings_merge_is_idempotent_and_keeps_other_hooks():
     assert once == twice and once["model"] == "x"
     assert once["hooks"]["PreToolUse"][0]["matcher"] == "Bash"
     assert len(once["hooks"]["PreToolUse"]) == 1 + len(HOOK_SETTINGS["PreToolUse"])
+
+
+def test_agents_are_told_to_keep_claims_and_commit():
+    # A live run showed an agent releasing right after an interface change, before callers were
+    # updated, which let a second agent break it silently. Every text an agent reads says not to.
+    ctx = session_start_context({"agent": "agent-1"})["hookSpecificOutput"]["additionalContext"]
+    release = next(t for t in TOOLS if t["name"] == "release")["description"]
+    for text in (ctx, release, INSTRUCTIONS):
+        assert "callers" in text and "commit" in text

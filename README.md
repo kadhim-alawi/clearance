@@ -89,8 +89,17 @@ clearance init      # index files, imports and git history; install Claude Code 
 clearance up        # start the daemon and open the Tower
 ```
 
-Then start Claude Code in two worktrees (`git worktree add ../feature-a -b feature-a`).
+Then commit `.claude/settings.json` and `.mcp.json`, so new worktrees get the hooks, and
+start Claude Code in two worktrees (`git worktree add ../feature-a -b feature-a`).
 Every edit is checked; a held edit is blocked and the agent reads why.
+
+**With real Claude Code sessions.** [docs/live-run.md](docs/live-run.md) is a step-by-step
+test with two real sessions on the sample repository, including Windows notes. We ran it
+once on Windows. Agent B's edit to `api/session.py` was held while agent A held
+`auth/token.py` for an interface change, and agent B did not edit. On a first attempt,
+agent A released its claim early and the break got through. That led us to change the
+text agents read about releasing. That run did not include an ADVISORY with real agents.
+It is a manual check, not a measurement.
 
 ## Where the data lives
 
@@ -281,7 +290,7 @@ grant or event, commit). Each run is 1,000 verdicts with 6 sessions on Linux x86
 
 ### Tests
 
-`make test` runs 39 tests against the real engine:
+`make test` runs 42 tests against the real engine:
 
 - the three verdicts and their paths;
 - a double grant refused by the constraint;
@@ -294,7 +303,9 @@ grant or event, commit). Each run is 1,000 verdicts with 6 sessions on Linux x86
 - path traversal;
 - the hook client in two real git worktrees;
 - the MCP bridge;
-- the shipped store answering the README queries.
+- the shipped store answering the README queries;
+- the warning when `init` finds no history, and reindexing with a history window while the
+  daemon runs.
 
 ## Architecture
 
@@ -346,6 +357,8 @@ See [NOTICE](NOTICE).
 See [docs/limits.md](docs/limits.md).
 
 - Enforcement covers Claude Code; other hosts are cooperative.
+- Only Claude Code's file-edit tools are guarded; a shell command that writes a file is not.
+- A claim protects only while it is held; an agent that releases early lets coupled edits through.
 - Import resolution is heuristic, and interface mode is inferred from the edit text.
 - The whole graph lives in memory, as Relate requires.
 - CI installs and tests on Linux, macOS and Windows on every push.
