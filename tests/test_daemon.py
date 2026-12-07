@@ -117,3 +117,11 @@ def test_mcp_bridge(live):
     assert "Released 1 claim" in text
     unknown = handle(b, {"jsonrpc": "2.0", "id": 4, "method": "nope"})
     assert unknown["error"]["code"] == -32601
+
+
+def test_reindex_honours_the_history_window(live):
+    # `clearance init --since ...` hands off to the running daemon; the window must survive the hop.
+    code, body = live.post("/api/reindex", {"since": "1 day ago"})
+    assert code == 200 and body["commits"] == 0  # the sample's history is dated 2025-11
+    code, body = live.post("/api/reindex", {"since": ""})
+    assert code == 200 and body["commits"] > 30

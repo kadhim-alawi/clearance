@@ -333,8 +333,10 @@ class Daemon:
         async def reindex(request: Request):
             if not self.repo:
                 return JSONResponse({"error": "no repository attached"}, status_code=400)
+            data = await self.body(request)
             salt = load_salt(self.repo)
-            opts = IndexOptions(min_co_change=self.engine.settings.min_co_change, salt=salt)
+            extra = {k: data[k] for k in ("since", "max_files") if data.get(k) is not None}
+            opts = IndexOptions(min_co_change=self.engine.settings.min_co_change, salt=salt, **extra)
             res = await run_in_threadpool(self.dbt.call, lambda db: index_repo(db, self.repo.main_worktree, opts), 600)
             self._broadcast({"type": "index", **res.as_dict()})
             return JSONResponse(res.as_dict())

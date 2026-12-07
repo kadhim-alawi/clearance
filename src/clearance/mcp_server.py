@@ -25,7 +25,9 @@ INSTRUCTIONS = """Clearance coordinates coding agents that share this repository
 Before editing a file, call request_clearance with its path. CLEAR: go ahead.
 ADVISORY: another agent works on coupled code; read the path, re-read that file, then call again to proceed.
 HOLD: do not edit; work elsewhere (call traffic) or wait. Call file_flight_plan once with your task first.
-Call release when you finish with files."""
+Keep your claims until your whole task is done, callers of anything you changed included, and commit
+your work before the session ends. Releasing early exposes your half-done change to other agents;
+ending the session releases every claim."""
 
 MODE = {"type": "string", "enum": ["edit", "interface"],
         "description": "interface if you change a signature, rename or delete something other files use"}
@@ -46,7 +48,10 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}, "hops": {"type": "integer", "minimum": 1, "maximum": 3}},
                      "required": ["path"]}},
     {"name": "release",
-     "description": "Release your claims on some files, or on all of them.",
+     "description": ("Release your claims on some files, or on all of them. Call this only when your whole "
+                     "task is finished, callers of anything you changed included, and your work is committed. "
+                     "Releasing early lets other agents edit coupled code against your half-done change. "
+                     "Ending the session releases every claim, so you rarely need this tool."),
      "inputSchema": {"type": "object", "properties": {"paths": {"type": "array", "items": {"type": "string"}}}}},
     {"name": "leave_note",
      "description": "Leave a short note on a file for the next agent that works near it.",

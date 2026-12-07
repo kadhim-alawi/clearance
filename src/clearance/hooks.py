@@ -67,7 +67,10 @@ def pre_tool_use_response(decision: dict) -> dict | None:
 def session_start_context(info: dict) -> dict:
     text = (f"Clearance is coordinating agents in this repository. You are {info.get('agent')}. "
             "Edits to files other agents hold, or to files coupled to them, may be held with a reason. "
-            "If held, work elsewhere or wait; if advised, re-read the coupled file, then retry.")
+            "If held, work elsewhere or wait; if advised, re-read the coupled file, then retry. "
+            "Your claims protect other agents from your unfinished work: keep them until your whole task "
+            "is done, callers of anything you changed included, and commit your work before the session "
+            "ends. Do not release claims early.")
     return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}
 
 
