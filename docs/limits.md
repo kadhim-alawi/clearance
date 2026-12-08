@@ -9,7 +9,11 @@ What Clearance does not do, and where its numbers come from.
   MultiEdit and NotebookEdit tools. A shell command that writes a file (`sed -i`,
   `Set-Content`, `python -c ...`, `git apply`) goes past Clearance unchecked. A held agent
   could use one to get round a HOLD. Keep Claude Code's permission prompts on for shell
-  commands, and deny any that edit files Clearance has held.
+  commands, and deny any that edit files Clearance has held. Deny any request to bypass
+  hooks or the sandbox, too.
+- **A held agent may poll.** In a live run, a held agent called `request_clearance` in a
+  loop. The HOLD text now says not to, but that is guidance: repeated calls only add
+  HOLD events to the feed.
 - **A claim protects only while it is held.** If an agent releases its claim before its
   whole task is done, other agents get CLEAR on coupled files. We saw this in a live run:
   an agent released right after an interface change, before callers were updated, and the

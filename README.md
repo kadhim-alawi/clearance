@@ -95,11 +95,16 @@ Every edit is checked; a held edit is blocked and the agent reads why.
 
 **With real Claude Code sessions.** [docs/live-run.md](docs/live-run.md) is a step-by-step
 test with two real sessions on the sample repository, including Windows notes. We ran it
-once on Windows. Agent B's edit to `api/session.py` was held while agent A held
-`auth/token.py` for an interface change, and agent B did not edit. On a first attempt,
-agent A released its claim early and the break got through. That led us to change the
-text agents read about releasing. That run did not include an ADVISORY with real agents.
-It is a manual check, not a measurement.
+twice on Windows.
+- **Run 1:** agent A at first released its claim early, and the break got through, so we
+  changed what agents are told about releasing. On a second attempt, agent B was held on
+  `api/session.py` while agent A held `auth/token.py` for an interface change.
+- **Run 2:** agent B asked through the MCP tool before editing, and got a HOLD carrying
+  agent A's stated intent. It named the risky `refresh_token` call and did not edit. It
+  then polled for clearance in a loop, so the HOLD text now tells agents not to.
+
+Neither run showed an ADVISORY with real agents, and run 2 did not reach the final merge
+step. These are manual checks, not measurements.
 
 ## Where the data lives
 
@@ -121,7 +126,7 @@ line costs context on every later turn. A HOLD is about 80 tokens:
 HOLD api/session.py
 agent-1 holds auth/token.py (1 hop: api/session.py imports auth/token.py, 9 shared commits)
 Their intent (interface change): Change refresh_token to take a session id instead of a user. Claim expires 14:30 UTC.
-Options: work on another file, call traffic to see free areas, or wait for the claim to be released.
+Options: work on another file (call traffic), or stop and tell the user you are waiting. Do not retry in a loop: the claim lasts until they finish.
 ```
 
 An ADVISORY is denied once with the same kind of reason; a retry within two minutes is
@@ -290,7 +295,7 @@ grant or event, commit). Each run is 1,000 verdicts with 6 sessions on Linux x86
 
 ### Tests
 
-`make test` runs 42 tests against the real engine:
+`make test` runs 44 tests against the real engine:
 
 - the three verdicts and their paths;
 - a double grant refused by the constraint;
@@ -305,7 +310,9 @@ grant or event, commit). Each run is 1,000 verdicts with 6 sessions on Linux x86
 - the MCP bridge;
 - the shipped store answering the README queries;
 - the warning when `init` finds no history, and reindexing with a history window while the
-  daemon runs.
+  daemon runs;
+- a flight plan's mode applying to requests that give none, and agents being told to keep
+  claims and not to poll after a HOLD.
 
 ## Architecture
 

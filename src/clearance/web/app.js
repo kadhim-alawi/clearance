@@ -447,7 +447,7 @@ function reasonText(e) {
     lines.push(`${n.agent} holds ${n.file} (${n.hops} hop${n.hops > 1 ? "s" : ""}: ${(n.edges || []).map(hopText).join("; ")})`);
     if (i === 0) lines.push(`Their intent${n.mode === "interface" ? " (interface change)" : ""}: ${n.intent || "not stated"}.`);
   });
-  lines.push(e.verdict === "HOLD" ? "Options: work on another file, call traffic to see free areas, or wait." : "Proceed with care: re-read the coupled file first. Retry the same edit to acknowledge and continue.");
+  lines.push(e.verdict === "HOLD" ? "Options: work on another file (call traffic), or stop and tell the user you are waiting. Do not retry in a loop: the claim lasts until they finish." : "Proceed with care: re-read the coupled file first. Retry the same edit to acknowledge and continue.");
   return lines.join("\n");
 }
 async function renderFileInspector(box, path) {

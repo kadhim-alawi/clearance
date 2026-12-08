@@ -125,3 +125,24 @@ def test_reindex_honours_the_history_window(live):
     assert code == 200 and body["commits"] == 0  # the sample's history is dated 2025-11
     code, body = live.post("/api/reindex", {"since": ""})
     assert code == 200 and body["commits"] > 30
+
+
+def test_mcp_request_without_mode_uses_the_flight_plan_mode(live):
+    # Live run 2: agent A filed an interface flight plan, then called request_clearance with no
+    # mode. The bridge sends "edit", and the engine raises it to the flight plan's "interface".
+    def call(bridge, name, args):
+        r = handle(bridge, {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}})
+        return r["result"]["content"][0]["text"]
+
+    a = Bridge(str(live.root)); a._session = "plan-a"
+    call(a, "file_flight_plan", {"intent": "Change refresh_token to take a session id instead of a user", "mode": "interface"})
+    assert call(a, "request_clearance", {"path": "auth/token.py"}).startswith("CLEAR auth/token.py")
+    code, out = live.post("/api/cypher", {"query": "MATCH (c:Active {file: 'auth/token.py'}) RETURN c.mode AS mode"})
+    assert code == 200 and out["rows"] == [{"mode": "interface"}]
+
+    # Agent B is held with agent A's intent, and the reason tells it not to retry in a loop.
+    b = Bridge(str(live.root)); b._session = "plan-b"
+    text = call(b, "request_clearance", {"path": "api/session.py"})
+    assert text.startswith("HOLD api/session.py")
+    assert "Their intent (interface change): Change refresh_token to take a session id" in text
+    assert "Do not retry in a loop" in text and len(text) < 600

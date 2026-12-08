@@ -6,7 +6,7 @@
 
 | Piece | What it is | Used in the video |
 | --- | --- | --- |
-| **A. Real-session clip** | Two real Claude Code sessions. Agent B's edit is denied with a HOLD | About 15 seconds (scene 3) |
+| **A. Real-session clip** | Two real Claude Code sessions. Agent B asks to work on `session.py` and is held | About 15 seconds (scene 3) |
 | **B. Tower demo** | `clearance demo --record`: scripted agents, which you step through yourself | Everything else |
 
 **Why two pieces:** the scripted demo is reliable and shows every verdict. The real clip
@@ -111,11 +111,18 @@ In api/session.py, add a parameter sliding: bool = True to the renew method of t
 
 1. Start the recorder.
 2. Wait two seconds, then paste the prompt into T3 and press Enter.
-3. Watch for the moment the edit is **denied**:
+3. Watch for the moment agent B is **held**. It can happen in one of two ways:
+   - agent B asks first, through the `clearance` MCP tool, and gets a HOLD (this is what
+     happened in our second run);
+   - or it goes straight to an Edit, and the hook denies it.
+
+   Either way:
    - T3 shows the HOLD reason;
    - the Tower draws a **red line** from `api/session.py` to `auth/token.py`;
    - agent-2's strip says **HOLDING**.
 4. Let Claude finish its reply, which says it won't edit the file. Then stop the recorder.
+   If Claude starts asking for clearance again and again, press **Esc**: the part you need
+   is already recorded.
 
 ### 2.3 Takes
 
@@ -128,8 +135,13 @@ To reset between takes:
 
 Agent A keeps its claim in the meantime: don't exit it.
 
-**What to keep in the edit:** about 15 seconds, from just before the denial until Claude
+**What to keep in the edit:** about 15 seconds, from just before the HOLD until Claude
 says it won't edit. It's fine to speed up the part where Claude is thinking.
+
+**Errors from other plugins:** if another Claude Code plugin's hook prints errors (in our
+run, a `headroom` hook failed on Windows), crop them out, or speed past them in the edit.
+They aren't part of Clearance. Better still, turn that plugin off with `/plugin` before
+you record. Restarting agent A releases its claim, so redo live-run step 5 afterwards.
 
 **If you also get an ADVISORY** (live-run step 7), keep it as a spare. The script below
 doesn't depend on it.
@@ -229,12 +241,12 @@ imports and calls it.
 
 ### Scene 3: real Claude Code sessions (0:27 to 0:42). Clip: piece A
 
-**On screen:** agent B's Claude Code session, with the edit denied and the HOLD reason;
-the Tower's red line beside it.
+**On screen:** agent B's Claude Code session showing the HOLD reason, with the Tower's
+red line beside it.
 
 **Say:**
 > "These are two real Claude Code sessions in two worktrees. Agent one is changing the
-> token module. Agent two tries to edit `session.py`, and the edit is denied. Claude reads
+> token module. Agent two asks for clearance on `session.py`, and is held. Claude reads
 > why, and leaves the file alone."
 
 ### Scene 4: why it was held (0:42 to 0:55). Clip: B3
@@ -310,7 +322,7 @@ again.
 | --- | --- | --- | --- |
 | 1 | 0:00 | B1: `grep refresh_token` | Bug no lock can catch. Different files, clean merge, broken build |
 | 2 | 0:15 | B2: `Indexed 13 files` | Air traffic control. Relate graph: files, imports, co-change |
-| 3 | 0:27 | **A: real sessions** | Two real Claude Code sessions. Edit denied. Claude leaves the file alone |
+| 3 | 0:27 | **A: real sessions** | Two real Claude Code sessions. Asks for `session.py`, held. Claude leaves the file alone |
 | 4 | 0:42 | B3: Tower HOLD | `session.py` imports the token module. Who, what, how connected |
 | 5 | 0:55 | B4: Query tab | One Cypher query. Reason from the same rows |
 | 6 | 1:03 | B5: ADVISORY | No import, six shared commits. Retry to acknowledge |
