@@ -97,7 +97,7 @@ def render_reason(d: dict) -> str:
                 mode = " (interface change)" if n.get("mode") == "interface" else ""
                 lines.append(f"Their intent{mode}: {n.get('intent') or 'not stated'}. Claim expires {short_time(n.get('expires_at'))}.")
     if v == "HOLD":
-        lines.append("Options: work on another file, call traffic to see free areas, or wait for the claim to be released.")
+        lines.append("Options: work on another file (call traffic), or stop and tell the user you are waiting. Do not retry in a loop: the claim lasts until they finish.")
     else:
         lines.append("Proceed with care: re-read the coupled file first. Retry the same edit to acknowledge and continue.")
     return "\n".join(lines)

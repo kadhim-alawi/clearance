@@ -24,7 +24,9 @@ from .paths import find_repo, rel_path
 INSTRUCTIONS = """Clearance coordinates coding agents that share this repository.
 Before editing a file, call request_clearance with its path. CLEAR: go ahead.
 ADVISORY: another agent works on coupled code; read the path, re-read that file, then call again to proceed.
-HOLD: do not edit; work elsewhere (call traffic) or wait. Call file_flight_plan once with your task first.
+HOLD: do not edit. Do not call again in a loop: the claim lasts until the other agent finishes.
+Work on another file (call traffic), or stop and tell the user you are waiting.
+Call file_flight_plan once with your task first; its mode applies to every request that gives none.
 Keep your claims until your whole task is done, callers of anything you changed included, and commit
 your work before the session ends. Releasing early exposes your half-done change to other agents;
 ending the session releases every claim."""
@@ -38,7 +40,9 @@ TOOLS = [
          "intent": {"type": "string"}, "paths": {"type": "array", "items": {"type": "string"}}, "mode": MODE},
          "required": ["intent"]}},
     {"name": "request_clearance",
-     "description": "Ask before editing a file. Returns CLEAR, ADVISORY or HOLD with the graph path as the reason, and claims the file when clear.",
+     "description": ("Ask before editing a file. Returns CLEAR, ADVISORY or HOLD with the graph path as the reason, "
+                     "and claims the file when clear. Without a mode, your flight plan's mode applies. "
+                     "After a HOLD, do not call again in a loop: the claim lasts until the other agent finishes."),
      "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}, "mode": MODE}, "required": ["path"]}},
     {"name": "traffic",
      "description": "Other agents' claims near the files you hold, nearest first.",

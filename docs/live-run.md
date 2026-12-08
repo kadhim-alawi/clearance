@@ -156,13 +156,21 @@ Then:
 In api/session.py, add a parameter sliding: bool = True to the renew method of the session store.
 ```
 
-The edit is **denied**, and Claude reads the reason:
+Agent B is **held**. The HOLD can arrive in one of two ways, and both are real:
+
+- **Through the MCP tool:** agent B asks first. Its flight plan or `request_clearance`
+  call returns the HOLD, and it doesn't try the edit. This is what happened in our
+  second run.
+- **Through the edit hook:** agent B goes straight to an Edit, and Claude Code's
+  PreToolUse hook **denies** it.
+
+Either way, Claude reads the same reason:
 
 ```text
 HOLD api/session.py
 agent-1 holds auth/token.py (1 hop: api/session.py imports auth/token.py, 9 shared commits)
 Their intent (interface change): Change refresh_token to take a session id instead of a user.
-Options: work on another file, call traffic to see free areas, or wait for the claim to be released.
+Options: work on another file (call traffic), or stop and tell the user you are waiting. Do not retry in a loop: the claim lasts until they finish.
 ```
 
 **In the Tower:** a red line from `api/session.py` to `auth/token.py`, and agent-2 shown
@@ -171,7 +179,14 @@ as HOLDING.
 **Watch for shell commands.** Clearance guards Claude's file-edit tools: Edit, Write,
 MultiEdit and NotebookEdit. If a held agent tries to make the change with a shell
 command instead (`sed`, `Set-Content`, `python -c ...`), **deny that permission prompt**.
-See [limits](limits.md).
+In the same way, **deny any request from an agent to bypass hooks or the sandbox**, for
+example a "dangerous" sandbox override offered to get past a hook error. See
+[limits](limits.md).
+
+**Don't let a held agent poll.** The claim lasts until agent A finishes, so asking again
+every few seconds only fills the Tower's feed with repeated HOLDs. The HOLD text tells
+agents not to retry in a loop. If one does anyway, press **Esc** to stop it, and tell it
+to wait until you say agent A is done.
 
 ## 7. Optional: an ADVISORY (T3)
 
@@ -187,8 +202,22 @@ the Tower. Claude retries the same edit to acknowledge it, and the edit goes thr
 ## 8. Agent A finishes, and agent B gets the change (T2, T1, T3)
 
 1. **In T2, check that agent A committed its change.** Ask it if needed:
-   `Commit your change to auth/token.py.` Then end the session with `/exit`. Ending a
-   session releases its claims. The Tower shows agent-1 landing.
+   `Commit your change to auth/token.py.`
+
+   **If the agent can't run git** (for example, because another plugin's hook breaks its
+   shell tool; see the troubleshooting table), commit from a separate terminal instead:
+
+   ```bash
+   cd ../agent-a
+   ```
+
+   ```bash
+   git commit -am "Change refresh_token to take a session id"
+   ```
+
+   Committing does **not** release the claim: agent A still holds `auth/token.py` until
+   its session ends. Then end the session with `/exit` in T2. Ending a session releases
+   its claims, and the Tower shows agent-1 landing.
 2. **Bring agent A's commit into agent B's worktree.** Each worktree has its own branch,
    so agent B can't see agent A's change until it is merged. In T3, outside Claude
    (or in a fourth terminal in `agent-b`), run:
@@ -237,11 +266,17 @@ folder.
 | Agent B got CLEAR while agent A was still working | Agent A released its claim. Check the Tower's feed for a release event, and tell agent A to keep its claims |
 | `Address already in use`, or a stale daemon | Run `clearance down`, then `clearance up` |
 | A Claude Code tool fails with a spawn error (we saw this with Grep on Windows) | That is Claude Code, not Clearance. The agent can fall back to reading files |
+| Bash, Read, Glob or prompt submission fail with a hook error from another plugin (we saw `headroom-hook.sh: unexpected EOF while looking for matching` on Windows) | Not Clearance: another Claude Code plugin's hook is broken on Windows. Turn that plugin off for the test with `/plugin`, then restart the session. Restarting agent A ends its session and releases its claim, so redo step 5 afterwards |
+| A held agent keeps calling `request_clearance` | Press **Esc**, and tell it to wait until you say agent A is done. Each call adds another HOLD to the Tower's feed |
+| An agent offers to bypass hooks or the sandbox | Decline. The test depends on the hooks running |
 
-## What happened in our run
+## What happened in our runs
 
-We ran this once, on Windows in PowerShell, with two real Claude Code sessions, on
-7 December 2026.
+Two manual runs, on Windows in PowerShell, each with two real Claude Code sessions. They
+are checks that the pieces work with real agents, not measurements. The measurements are
+E1 and the latency benchmark in the README.
+
+### Run 1 (7 December 2026)
 
 1. **Setup worked as written**, with two path fixes: `~` failed when passed to `git -C`, so
    we used `$HOME\...` (now in this guide).
@@ -254,8 +289,7 @@ We ran this once, on Windows in PowerShell, with two real Claude Code sessions, 
      told agents when to release. We changed it (step 5).
 3. **Second attempt: a real HOLD.**
    - Agent A re-requested clearance in interface mode and kept its claim.
-   - Agent B's edit to `api/session.py` was denied with the HOLD reason, and agent B did
-     not edit.
+   - Agent B was held on `api/session.py` and did not edit.
    - The Tower drew the red path.
 4. **Release and CLEAR.**
    - After `/exit` in agent A, agent B retried and got CLEAR.
@@ -263,11 +297,42 @@ We ran this once, on Windows in PowerShell, with two real Claude Code sessions, 
      agent B's worktree. Agent B declined to update the call. Step 8 now covers this:
      commit, then merge.
 
-**What this run did not show:**
-- an ADVISORY with real agents;
-- a held agent trying a shell command to get round a HOLD;
-- more than one run.
+### Run 2 (8 December 2026), with the updated guide
 
-It shows that the hooks, the daemon and the HOLD work with real Claude Code sessions on
-Windows. It is not a measurement. The measurements are E1 and the latency benchmark in
-the README.
+1. **Agent A** filed a flight plan (intent *"Change refresh_token to take a session id
+   instead of a user"*, mode interface), got CLEAR on `auth/token.py`, made the edit,
+   and **kept its claim**. The release wording from run 1 held.
+   - It called `request_clearance` without a mode. That is fine: the engine applies the
+     flight plan's mode to any request without one, so the claim was an interface claim.
+     A test now covers this.
+2. **Another plugin got in the way.** A hook from an unrelated Claude Code plugin
+   (`headroom`) failed on Windows. It blocked agent A's Bash, Read and Glob tools, so
+   agent A could not commit, and we committed by hand from a separate terminal (now the
+   fallback in step 8).
+   - Agent A also offered a "dangerous sandbox override" to get past the error. We
+     declined. The guide now says to decline such requests.
+3. **Agent B was held, through the MCP path.**
+   - Its flight plan already flagged `api/session.py` as HOLD, with agent-1 one hop away
+     on `auth/token.py`.
+   - `request_clearance` on `api/session.py` returned the HOLD, including agent A's
+     intent text.
+   - Agent B named the `refresh_token` call in `renew` as the risk, called `traffic`, and
+     **did not edit**.
+4. **Agent B then polled.** It called `request_clearance` again and again, adding repeated
+   HOLDs to the Tower's feed, until we pressed Esc. Its attempts to sleep between calls
+   failed because of the same broken plugin hook. The HOLD text, the MCP instructions and
+   the session-start text now tell agents not to retry in a loop.
+5. **Step 8 (commit, `/exit`, merge, agent B updates the call) was not completed in this
+   run.**
+
+### What the runs did not show
+
+- An ADVISORY with real agents.
+- A HOLD through the edit hook in run 2. Agent B asked first, so the HOLD came through
+  the MCP tool and no Edit was denied.
+- The full step 8 with real agents: agent B updating the `refresh_token` call after
+  merging agent A's commit.
+- A held agent trying a shell command to get round a HOLD.
+
+Together, the runs show that the hooks, the MCP tools, the daemon and the HOLD work with
+real Claude Code sessions on Windows, and that agents act on the reason they are given.

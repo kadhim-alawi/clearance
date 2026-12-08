@@ -67,11 +67,16 @@ independent pairs ranged from 1% to 25%. Verdict p95 is 34 ms on Relate's reposi
 (5,062 files). Everything is reproducible with one command; tables are in the README.
 
 The demo's agents are scripted, but they send the same hook payloads Claude Code sends. We
-also ran Clearance once with two real Claude Code sessions in two worktrees, on Windows.
-Agent B's edit to `api/session.py` was held while agent A held `auth/token.py` for an
-interface change. On a first attempt, agent A released its claim early, and the break got
-through. That taught us to change what agents are told about releasing claims. One manual
-run, not a measurement; the steps are in `docs/live-run.md`.
+also ran Clearance twice with two real Claude Code sessions in two worktrees, on Windows.
+
+- In the first run, agent A at first released its claim right after its edit, and the
+  break got through. That taught us to change what agents are told about releasing.
+- In the second run, agent B asked through the MCP tool before editing, and got a HOLD
+  carrying agent A's stated intent. It identified the risky call and did not edit. It
+  then polled in a loop, so the HOLD text now tells agents not to.
+
+Neither run showed an ADVISORY with real agents. These are manual checks, not
+measurements; the steps and an honest record are in `docs/live-run.md`.
 
 ## Try it
 

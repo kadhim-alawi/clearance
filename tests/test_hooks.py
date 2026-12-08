@@ -36,3 +36,13 @@ def test_agents_are_told_to_keep_claims_and_commit():
     release = next(t for t in TOOLS if t["name"] == "release")["description"]
     for text in (ctx, release, INSTRUCTIONS):
         assert "callers" in text and "commit" in text
+
+
+def test_agents_are_told_not_to_poll_after_a_hold():
+    # Live run 2: a held agent called request_clearance again and again. Every text it reads says not to.
+    from clearance.engine import render_reason
+    hold = render_reason({"verdict": "HOLD", "path": "api/session.py", "nearby": []})
+    ctx = session_start_context({"agent": "agent-2"})["hookSpecificOutput"]["additionalContext"]
+    req = next(t for t in TOOLS if t["name"] == "request_clearance")["description"]
+    for text in (hold, ctx, INSTRUCTIONS, req):
+        assert "loop" in text
