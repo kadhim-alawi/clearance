@@ -8,3 +8,7 @@ dist/
 .clearance-demo/
 /tmp/
 eval/.repos/
+
+# Personal notes, not part of the project
+docs/devpost.md
+docs/video-script.md
